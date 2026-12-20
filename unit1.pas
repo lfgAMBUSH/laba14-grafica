@@ -5,12 +5,14 @@ unit Unit1;
 interface
 
 uses
- Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Math;
+ Classes, SysUtils, Forms, Controls, Graphics, StdCtrls, ExtCtrls, Math, Dialogs;
 
 type
  TForm1 = class(TForm)
   Button1: TButton;
   Button2: TButton;
+  Button3: TButton;
+  SaveDialog1: TSaveDialog;
   Edit1: TEdit;
   Edit2: TEdit;
   Edit3: TEdit;
@@ -22,6 +24,7 @@ type
   procedure FormCreate(Sender: TObject);
   procedure Button1Click(Sender: TObject);
   procedure Button2Click(Sender: TObject);
+  procedure Button3Click(Sender: TObject);
  private
   shown: integer;
   procedure DrawScene;
@@ -33,6 +36,12 @@ var Form1: TForm1;
 implementation
 
 {$R *.lfm}
+
+function ObjNum(value:double):string;
+begin
+ Result:=StringReplace(FloatToStrF(value,ffFixed,14,6),
+   DefaultFormatSettings.DecimalSeparator,'.',[rfReplaceAll]);
+end;
 
 function Surface(x,z:double):double;
 var a:double;
@@ -138,6 +147,38 @@ begin
  n:=EnsureRange(StrToIntDef(Edit1.Text,20),2,80);
  if shown>=n then shown:=1 else Inc(shown);
  DrawScene;
+end;
+
+procedure TForm1.Button3Click(Sender:TObject);
+var f:TStringList;
+ n,nx,i,j,index:integer;
+ x,y,z:double;
+begin
+ if not SaveDialog1.Execute then Exit;
+ n:=EnsureRange(StrToIntDef(Edit1.Text,20),2,80);
+ nx:=60;
+ f:=TStringList.Create;
+ try
+  f.Add('# OBJ');
+  f.Add('o Surface');
+  for j:=0 to n-1 do begin
+   z:=2*Pi*j/(n-1);
+   for i:=0 to nx do begin
+    x:=2*Pi*i/nx;
+    y:=Surface(x,z);
+    f.Add('v '+ObjNum(x)+' '+ObjNum(y)+' '+ObjNum(z));
+   end;
+  end;
+  for j:=0 to n-2 do
+   for i:=0 to nx-1 do begin
+    index:=j*(nx+1)+i+1;
+    f.Add('f '+IntToStr(index)+' '+IntToStr(index+1)+' '+
+      IntToStr(index+nx+2)+' '+IntToStr(index+nx+1));
+   end;
+  f.SaveToFile(ChangeFileExt(SaveDialog1.FileName,'.obj'));
+ finally
+  f.Free;
+ end;
 end;
 
 end.
